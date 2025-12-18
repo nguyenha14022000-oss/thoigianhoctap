@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioLearn Pro | Deep Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .option-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .option-card:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: #818cf8;
+            transform: translateX(8px);
+        }
+
+        .progress-fill {
+            transition: width 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .result-node {
+            position: relative;
+            padding-left: 2rem;
+            border-left: 2px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .result-node::before {
+            content: '';
+            position: absolute;
+            left: -7px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #6366f1;
+            box-shadow: 0 0 10px #6366f1;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-slide { animation: slideIn 0.5s ease forwards; }
+
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div class="fixed inset-0 -z-10">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-900/20 blur-[120px] rounded-full"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-900/20 blur-[120px] rounded-full"></div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-6 py-10">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-12">
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 12L2.1 12.1"/><path d="M12 12V22"/><path d="M12 12L21.9 11.9"/></svg>
+                </div>
+                <span class="text-xl font-black tracking-tighter">BIOLEARN <span class="text-indigo-500">PRO</span></span>
+            </div>
+        </header>
+
+        <!-- MÀN HÌNH CHÀO -->
+        <div id="screen-welcome" class="space-y-8 py-12">
+            <div class="space-y-4">
+                <h1 class="text-6xl font-black leading-none tracking-tight">TỐI ƯU HOÁ <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">TRÍ TUỆ.</span></h1>
+                <p class="text-slate-400 text-lg max-w-lg">Hệ thống phân tích nhịp sinh học sâu dựa trên 7 chỉ số thói quen để thiết lập lịch học cá nhân hóa cho riêng bạn.</p>
+            </div>
+            <button onclick="startAnalysis()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-xl shadow-indigo-500/20">
+                Bắt đầu phân tích sâu
+            </button>
+        </div>
+
+        <!-- MÀN HÌNH CÂU HỎI -->
+        <div id="screen-quiz" class="hidden animate-slide">
+            <div class="mb-8">
+                <div class="flex justify-between items-end mb-4">
+                    <div>
+                        <p id="quiz-category" class="text-indigo-400 text-[10px] font-black uppercase tracking-[0.3em]">Category</p>
+                        <h2 id="quiz-question" class="text-2xl md:text-3xl font-bold mt-1">Đang tải câu hỏi...</h2>
+                    </div>
+                    <span id="quiz-progress-text" class="text-slate-500 font-mono text-sm font-bold">0/7</span>
+                </div>
+                <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                    <div id="quiz-progress-bar" class="h-full bg-indigo-500 progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="options-container" class="grid gap-4">
+                <!-- Nút bấm chọn sẽ được render ở đây -->
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ -->
+        <div id="screen-result" class="hidden animate-slide space-y-8">
+            <div class="glass-panel p-8 rounded-[2rem] text-center border-indigo-500/20">
+                <div class="inline-block px-4 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-4">Báo cáo phân tích chuyên sâu</div>
+                <h2 class="text-4xl font-black mb-2 uppercase italic">Kiểu sinh học: <span id="res-chronotype" class="text-indigo-400">---</span></h2>
+                <p id="res-description" class="text-slate-400 max-w-2xl mx-auto">Mô tả chi tiết về kiểu sinh học của bạn.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="glass-panel p-6 rounded-3xl">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4">Tập trung (Focus)</p>
+                    <div class="flex items-end gap-2">
+                        <span id="stat-focus" class="text-4xl font-black text-indigo-400">--</span>
+                        <span class="text-slate-500 text-xs mb-1">/100</span>
+                    </div>
+                </div>
+                <div class="glass-panel p-6 rounded-3xl">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4">Sáng tạo (Creative)</p>
+                    <div class="flex items-end gap-2">
+                        <span id="stat-creative" class="text-4xl font-black text-emerald-400">--</span>
+                        <span class="text-slate-500 text-xs mb-1">/100</span>
+                    </div>
+                </div>
+                <div class="glass-panel p-6 rounded-3xl">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4">Ghi nhớ (Memory)</p>
+                    <div class="flex items-end gap-2">
+                        <span id="stat-memory" class="text-4xl font-black text-amber-400">--</span>
+                        <span class="text-slate-500 text-xs mb-1">/100</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel p-8 md:p-10 rounded-[2.5rem]">
+                <h3 class="text-xl font-bold mb-10 flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-xs">📅</span>
+                    Lịch trình học tập cá nhân hoá
+                </h3>
+                <div id="res-roadmap" class="space-y-8">
+                    <!-- Roadmap items -->
+                </div>
+            </div>
+
+            <div class="flex justify-center">
+                <button onclick="location.reload()" class="text-slate-500 hover:text-white font-bold text-xs uppercase tracking-[0.3em] flex items-center gap-2 transition-all">
+                    <span>↺ Làm lại bài chẩn đoán</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const QUESTIONS = [
+            {
+                category: "Giấc ngủ",
+                q: "Bạn thường thức dậy vào lúc nào vào ngày nghỉ?",
+                options: [
+                    { t: "Trước 6:30 sáng", score: 10, group: "morning" },
+                    { t: "6:30 - 8:30 sáng", score: 5, group: "neutral" },
+                    { t: "Sau 9:00 sáng", score: -10, group: "evening" }
+                ]
+            },
+            {
+                category: "Năng lượng",
+                q: "Cảm giác của bạn sau khi ăn trưa khoảng 1 tiếng?",
+                options: [
+                    { t: "Rất buồn ngủ, cần chợp mắt ngay", score: -5, group: "evening" },
+                    { t: "Hơi lờ đờ nhưng vẫn làm việc được", score: 0, group: "neutral" },
+                    { t: "Vẫn tỉnh táo và tràn đầy năng lượng", score: 5, group: "morning" }
+                ]
+            },
+            {
+                category: "Tập trung",
+                q: "Thời điểm nào bạn giải quyết các bài toán khó nhanh nhất?",
+                options: [
+                    { t: "Ngay trong buổi sáng sớm", score: 10, group: "morning" },
+                    { t: "Vào khoảng xế chiều", score: 0, group: "neutral" },
+                    { t: "Vào đêm khuya tĩnh lặng", score: -10, group: "evening" }
+                ]
+            },
+            {
+                category: "Dinh dưỡng",
+                q: "Bạn có thường xuyên dùng Caffeine (Cà phê/Trà) để tỉnh táo?",
+                options: [
+                    { t: "Ngay khi vừa ngủ dậy", score: -2, group: "morning" },
+                    { t: "Vào khoảng 10h sáng hoặc 2h chiều", score: 2, group: "neutral" },
+                    { t: "Không cần Caffeine vẫn tỉnh táo", score: 5, group: "any" }
+                ]
+            },
+            {
+                category: "Xã hội",
+                q: "Nếu có một cuộc hẹn quan trọng, bạn thích nó diễn ra lúc nào?",
+                options: [
+                    { t: "Ăn sáng và thảo luận", score: 5, group: "morning" },
+                    { t: "Ăn tối và trò chuyện", score: -5, group: "evening" },
+                    { t: "Cà phê buổi chiều", score: 0, group: "neutral" }
+                ]
+            },
+            {
+                category: "Vận động",
+                q: "Thời điểm bạn thấy cơ thể khỏe nhất để tập thể dục?",
+                options: [
+                    { t: "Sáng sớm", score: 5, group: "morning" },
+                    { t: "Chiều muộn", score: -2, group: "evening" },
+                    { t: "Bất cứ lúc nào rảnh", score: 0, group: "neutral" }
+                ]
+            },
+            {
+                category: "Tâm lý",
+                q: "Bạn tự nhận định mình là người thế nào?",
+                options: [
+                    { t: "Người dậy sớm đầy năng lượng", score: 10, group: "morning" },
+                    { t: "Người làm việc hiệu quả về đêm", score: -10, group: "evening" },
+                    { t: "Linh hoạt tùy hoàn cảnh", score: 0, group: "neutral" }
+                ]
+            }
+        ];
+
+        let currentQIndex = 0;
+        let totalScore = 0;
+
+        function startAnalysis() {
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = QUESTIONS[currentQIndex];
+            document.getElementById('quiz-category').innerText = q.category;
+            document.getElementById('quiz-question').innerText = q.q;
+            document.getElementById('quiz-progress-text').innerText = `${currentQIndex + 1}/${QUESTIONS.length}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQIndex + 1) / QUESTIONS.length) * 100}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach(opt => {
+                const div = document.createElement('div');
+                div.className = 'option-card p-6 rounded-2xl flex justify-between items-center';
+                div.innerHTML = `<span class="font-bold text-slate-200">${opt.t}</span> <span class="text-indigo-500 opacity-0 group-hover:opacity-100">→</span>`;
+                div.onclick = () => {
+                    totalScore += opt.score;
+                    if(currentQIndex < QUESTIONS.length - 1) {
+                        currentQIndex++;
+                        renderQuestion();
+                    } else {
+                        calculateResults();
+                    }
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function calculateResults() {
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            let type = "";
+            let desc = "";
+            let focus = 0, creative = 0, memory = 0;
+            let roadmap = [];
+
+            if (totalScore >= 25) {
+                type = "Chim Sơn Ca (Morning Lark)";
+                desc = "Bạn là người có nhịp sinh học hướng sáng. Não bộ của bạn khởi động cực nhanh và đạt trạng thái minh mẫn nhất vào buổi sáng sớm. Hãy tận dụng thời gian này cho những việc khó khăn nhất.";
+                focus = 95; creative = 60; memory = 85;
+                roadmap = [
+                    { time: "06:00 - 07:00", task: "Khởi động & Lên kế hoạch", note: "Uống nước, tập nhẹ, tránh kiểm tra điện thoại ngay." },
+                    { time: "08:00 - 10:30", task: "Deep Work (Toán, Logic, Viết)", note: "Đỉnh cao của sự tập trung. Đừng để bị làm phiền giai đoạn này." },
+                    { time: "11:00 - 12:30", task: "Ghi nhớ & Thu nạp kiến thức", note: "Khả năng lưu trữ thông tin của bạn rất tốt vào cuối buổi sáng." },
+                    { time: "14:00 - 16:00", task: "Công việc hành chính, họp hành", note: "Năng lượng bắt đầu giảm, hãy làm các việc ít tốn chất xám hơn." },
+                    { time: "21:30 - 22:00", task: "Thư giãn & Ngủ sớm", note: "Cơ thể bạn cần phục hồi sớm để duy trì phong độ vào mai." }
+                ];
+            } else if (totalScore <= -15) {
+                type = "Cú Đêm (Night Owl)";
+                desc = "Bạn có một bộ não 'đắt giá' vào ban đêm. Khi thế giới đi ngủ, đó là lúc sự sáng tạo và khả năng xử lý thông tin của bạn bùng nổ. Đừng ép mình dậy quá sớm nếu không cần thiết.";
+                focus = 75; creative = 95; memory = 70;
+                roadmap = [
+                    { time: "09:00 - 10:30", task: "Thức dậy & Hoạt động nhẹ", note: "Cơ thể bạn cần thời gian lâu hơn để thoát khỏi cơn ngái ngủ." },
+                    { time: "11:00 - 14:00", task: "Làm việc cường độ trung bình", note: "Xử lý các bài tập thực hành, đọc tài liệu." },
+                    { time: "16:00 - 18:00", task: "Sáng tạo & Ý tưởng mới", note: "Giai đoạn cơ thể bắt đầu hưng phấn trở lại." },
+                    { time: "20:00 - 23:30", task: "Deep Work (Nghiên cứu, Coding)", note: "Thời điểm vàng. Bạn có thể làm việc không biết mệt mỏi lúc này." },
+                    { time: "00:00 - 01:00", task: "Xả hơi & Đi ngủ", note: "Hãy tắt ánh sáng xanh để bảo vệ chất lượng giấc ngủ." }
+                ];
+            } else {
+                type = "Chim Ruồi (Hummingbird)";
+                desc = "Bạn thuộc nhóm linh hoạt nhất. Bạn có thể thích nghi với cả lịch sáng và tối, nhưng thường có một khoảng 'trũng' năng lượng vào giữa chiều. Bạn cần những quãng nghỉ ngắn để tái tạo.";
+                focus = 80; creative = 80; memory = 80;
+                roadmap = [
+                    { time: "07:30 - 09:00", task: "Khởi động & Học nhẹ nhàng", note: "Dành cho việc đọc hiểu hoặc ôn tập lại." },
+                    { time: "09:30 - 11:30", task: "Tập trung cao độ", note: "Giai đoạn làm việc hiệu quả nhất trong ngày của bạn." },
+                    { time: "13:30 - 15:00", task: "Nghỉ ngơi hoặc Ngủ trưa ngắn", note: "Cần thiết để tránh tình trạng quá tải vào buổi chiều." },
+                    { time: "15:30 - 17:30", task: "Hoàn thiện bài tập", note: "Tận dụng đà làm việc sau khi nghỉ ngơi." },
+                    { time: "20:00 - 21:30", task: "Xem lại kiến thức", note: "Củng cố lại những gì đã học trong ngày." }
+                ];
+            }
+
+            // Render UI
+            document.getElementById('res-chronotype').innerText = type;
+            document.getElementById('res-description').innerText = desc;
+            document.getElementById('stat-focus').innerText = focus;
+            document.getElementById('stat-creative').innerText = creative;
+            document.getElementById('stat-memory').innerText = memory;
+
+            const roadmapContainer = document.getElementById('res-roadmap');
+            roadmapContainer.innerHTML = '';
+            roadmap.forEach(item => {
+                const node = document.createElement('div');
+                node.className = 'result-node group';
+                node.innerHTML = `
+                    <p class="text-[10px] font-mono font-bold text-indigo-400 mb-1">${item.time}</p>
+                    <h4 class="text-lg font-bold group-hover:text-indigo-300 transition-colors">${item.task}</h4>
+                    <p class="text-sm text-slate-500">${item.note}</p>
+                `;
+                roadmapContainer.appendChild(node);
+            });
+        }
+    </script>
+</body>
+</html>
